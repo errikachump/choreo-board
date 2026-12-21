@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Choreography board</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc9d6'/%3E%3Cpath d='M7 7l18 18M25 7L7 25' stroke='%23d92b3a' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="who">
+      <label class="sr" for="pname">Song or number</label>
+      <input id="pname" class="title" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="tools">
+      <label class="sr" for="psel">Switch project</label>
+      <select id="psel"></select>
+      <button data-act="new">New song</button>
+      <button data-act="settings" class="needp">Song details</button>
+      <button data-act="backup">Backup</button>
+    </div>
+  </div>
+  <nav class="views needp" aria-label="Views">
+    <button data-view="build">Choose moves</button>
+    <button data-view="run">Play it through</button>
+    <button data-view="sheet">Rehearsal sheet</button>
+    <span id="saved" role="status"></span>
+  </nav>
+</header>
+
+<div id="warn" role="alert" hidden></div>
+
+<section id="empty" hidden>
+  <div class="tape" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>Start with a song</h1>
+  <p>Split it into sections, collect up to three dance references for each one, pick your favourites, and play your picks in order.</p>
+  <p class="row"><button class="go" data-act="new">New song</button><button data-act="sample">Open the sample</button><button data-act="import">Restore a backup</button></p>
+</section>
+
+<main id="app" hidden>
+  <div class="linewrap"><ol id="line" aria-label="Song sections"></ol></div>
+  <div class="work">
+    <section class="stagecol" aria-label="Video">
+      <div class="slots" id="slots"></div>
+      <div id="stage"><div id="player"><div></div></div><div id="card" hidden></div></div>
+      <div id="now"></div>
+      <div id="controls"></div>
+    </section>
+    <section class="side" aria-label="Section">
+      <div id="details"></div>
+      <div id="cards"></div>
+      <div id="notes"></div>
+      <div id="run"></div>
+    </section>
+  </div>
+  <section id="compare" hidden></section>
+  <section id="sheet" hidden></section>
+</main>
+
+<footer>
+  <p>Videos stream from YouTube in its own player and belong to their creators. Nothing is downloaded. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a></p>
+</footer>
+
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<input id="file" type="file" accept=".json,application/json" hidden aria-label="Backup file">
+<noscript>This board needs JavaScript turned on.</noscript>
+<script src="board.js"></script>
+</body>
+</html>
