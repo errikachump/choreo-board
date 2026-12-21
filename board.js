@@ -42,11 +42,7 @@ const secs = n => n == null ? '' : r1(n) + ' s';
 const secLen = (s, p) => s.start != null && s.end != null && s.end > s.start ? s.end - s.start : s.eights && p.bpm ? s.eights * 480 / p.bpm : null;
 
 /* ---------- saved data ---------- */
-const PRESETS = {
-  pop: ['Pop song', ['Intro', 'Verse 1', 'Chorus 1', 'Verse 2', 'Chorus 2', 'Bridge', 'Last chorus']],
-  show: ['Musical number', ['Intro', 'Verse 1', 'Chorus 1', 'Verse 2', 'Dance break', 'Last chorus', 'Final pose']],
-  short: ['Just a few', ['Intro', 'Verse', 'Chorus', 'Ending']],
-};
+const PARTS = ['Intro', 'Verse', 'Chorus', 'Bridge', 'Dance break', 'Ending'];
 const newSec = name => ({ id: uid(), name, start: null, end: null, eights: null, who: '', formation: '', counts: '', notes: '', search: '', pick: null, opts: {} });
 const newProj = (name, names) => ({ id: uid(), name, bpm: null, song: null, show: '', pool: [], about: '', sections: names.map(newSec), saved: null });
 let db = { v: 1, current: null, projects: [], backup: null, changed: null, first: null };
@@ -300,7 +296,7 @@ function controls() {
     const song = ui.slot === 'song', f = (k, lab, key) => `<div class="grp"><button class="mark" data-act="mark" data-m="${k}">${lab} <kbd>${key}</kbd></button><button class="n" data-act="nudge" data-m="${k}" data-d="-0.5" aria-label="${k} half a second earlier">−½</button><label class="sr" for="t-${k}">Clip ${k}</label><input id="t-${k}" data-time="${k}" value="${fmt(o[k])}" placeholder="${k === 'start' ? '0:00' : 'end'}"><button class="n" data-act="nudge" data-m="${k}" data-d="0.5" aria-label="${k} half a second later">+½</button></div>`;
     const cl = clipLen(o), sl = secLen(s, proj());
     h += `<div class="cap" data-k="${ui.slot}">${f('start', song ? 'Section starts' : 'Start here', 'S')}${f('end', song ? 'Section ends' : 'End here', 'E')}
-      <div class="wide row">${song ? `<button class="go" data-act="split">Next section starts here <kbd>N</kbd></button><button data-act="marked">Done marking</button>` : `<button class="go" data-act="pick" data-k="${ui.slot}" aria-pressed="${s.pick === ui.slot}">${s.pick === ui.slot ? 'Chosen for ' + esc(s.name) : 'Choose ' + ui.slot + ' for ' + esc(s.name)}</button>`}
+      <div class="wide row">${song ? '' : `<button class="go" data-act="pick" data-k="${ui.slot}" aria-pressed="${s.pick === ui.slot}">${s.pick === ui.slot ? 'Chosen for ' + esc(s.name) : 'Choose ' + ui.slot + ' for ' + esc(s.name)}</button>`}
       <span class="hint" style="margin:0">Now at <b id="clock">${fmt(o.start || 0)}</b>${!song && cl ? ` · clip ${secs(cl)}${sl ? `, section ${secs(sl)}` : ''}` : ''}</span></div>
       <p class="wide bad" id="timeerr" style="margin:0" hidden></p></div>`;
   }
@@ -310,7 +306,8 @@ const searchText = s => s.search || [proj().name.replace(/^sample:?\s*/i, ''), '
 const searchUrl = s => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(searchText(s));
 function details() {
   const s = sec();
-  $('#details').innerHTML = s ? `<div class="sechead"><label for="s-name"><span>Section</span><input id="s-name" data-f="name" value="${esc(s.name)}"></label>
+  const taps = ui.view === 'build' && ui.slot === 'song' && proj().song ? '<div class="cap taps" data-k="song"><div class="wide row">' + `<div class="parts"><b>What is starting now?</b>${PARTS.map(x => `<button data-act="part" data-n="${x}">${x}</button>`).join('')}<button data-act="split">Something else <kbd>N</kbd></button></div><button class="quiet" data-act="unpart">Undo last tap</button><button class="go" data-act="marked">Done marking</button>` + '</div></div>' : '';
+  $('#details').innerHTML = s ? taps + `<div class="sechead"><label for="s-name"><span>Section</span><input id="s-name" data-f="name" value="${esc(s.name)}"></label>
     <label for="s-start"><span>From</span><input id="s-start" data-st="start" value="${fmt(s.start)}" placeholder="0:00"></label>
     <label for="s-end"><span>To</span><input id="s-end" data-st="end" value="${fmt(s.end)}" placeholder="0:20"></label>
     <label for="s-eights"><span>8-counts</span><input id="s-eights" data-st="eights" inputmode="decimal" value="${s.eights ?? ''}" placeholder="${guess8(s)}"></label></div><p class="bad" id="secerr" hidden></p>`
@@ -318,7 +315,7 @@ function details() {
 }
 function guess8(s) { const p = proj(); return p.bpm && s.start != null && s.end > s.start ? '≈' + r1((s.end - s.start) * p.bpm / 480) : '4'; }
 function cards() {
-  const s = sec(), e = $('#cards'); if (!s) return e.innerHTML = '';
+  const s = sec(), e = $('#cards'); e.hidden = $('#notes').hidden = ui.view !== 'build' || ui.slot === 'song'; if (!s) return e.innerHTML = '';
   const html = LET.map(l => {
     const o = s.opts[l];
     return `<div class="opt${ui.slot === l ? ' on' : ''}" data-k="${l}"><button class="let" data-act="slot" data-k="${l}" aria-label="Show option ${l}">${l}</button>` + (o ? `<div class="in"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${o.vid}/mqdefault.jpg">
@@ -435,11 +432,10 @@ async function search() {
   if (ui.view === 'find' && proj() === p) find();
 }
 const ytSearch = p => 'https://www.youtube.com/results?search_query=' + encodeURIComponent((p.name + ' ' + p.show + ' choreography').replace(/\s+/g, ' ').trim());
-function chips() { return lib.map(l => `<p class="hint"><b>${esc(l.show)}</b>, dances already found:</p><div class="chips">${l.songs.map(g => `<button type="button" data-act="libsong" data-show="${esc(l.show)}" data-song="${esc(g.title)}">${esc(g.title)}${g.ready ? ' <small>ready to choose</small>' : ''}</button>`).join('')}</div>`).join(''); }
 function find() {
   const p = proj(), st = ui.res[p.id] || { list: [], note: '' }, un = p.pool.filter(v => v.off == null && !v.map), t = timed(p).length, can = p.sections.some(s => p.pool.some(v => piece(v, s)));
   const vid = (v, used) => `<li class="${ui.look === v.vid ? 'live' : ''}"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v.vid}/mqdefault.jpg"><div><b>${esc(v.title || 'YouTube video')}</b><small>${esc(v.author)}${v.len ? ' · ' + fmt(v.len) : ''}${used ? (v.map ? ' · lesson, placed by section' : v.off != null ? ' · lined up' : t ? ' · <span class="bad">needs lining up</span>' : '') : ''}</small></div><div class="acts"><button data-act="look" data-v="${v.vid}">${used && !v.map && t && v.off == null ? 'Line up' : 'Watch'}</button>${used ? `<button class="quiet" data-act="unuse" data-v="${v.vid}">Remove</button>` : `<button class="go" data-act="use" data-v="${v.vid}">Use</button>`}</div></li>`;
-  const next = !p.pool.length ? 'Press Use on three or more videos you like.' : !t ? `Mark where each section starts, once, while <b>${esc(p.pool[0].title || 'the first video')}</b> plays. It takes one play of the song.` : un.length ? `Line up ${un.length === 1 ? 'the last video' : un.length + ' videos'}: one tap each, when ${esc(anchor() ? anchor().name : 'the song')} starts.` : 'Everything is lined up.';
+  const next = !p.pool.length ? 'Press Use on three or more videos you like.' : !t ? `Next: play <b>${esc(p.pool[0].title || 'the first video')}</b> once and tap Verse, Chorus and so on as each part starts.` : un.length ? `Line up ${un.length === 1 ? 'the last video' : un.length + ' videos'}: one tap each, when ${esc(anchor() ? anchor().name : 'the song')} starts.` : 'Everything is lined up.';
   const list = st.list.filter(v => !inPool(v));
   keep(() => $('#find').innerHTML = `<form class="findform" data-form="find"><label for="f-name"><span>Song</span><input id="f-name" name="name" value="${esc(p.name)}" required></label><label for="f-show"><span>Show</span><input id="f-show" name="show" value="${esc(p.show)}" placeholder="Shrek The Musical JR."></label><button class="go">Find dances</button></form>
   <div class="next"><p>${next}</p><div class="row">${p.pool.length && !t ? '<button class="go" data-act="marksecs">Mark the sections</button>' : ''}${un.length && t ? `<button class="${can ? '' : 'go'}" data-act="look" data-v="${un[0].vid}">Line up the next one</button>` : ''}${can ? '<button class="go" data-act="fill">Fill A, B and C, then choose</button>' : ''}</div></div>
@@ -448,7 +444,7 @@ function find() {
   ${list.length ? `<ul class="vids">${list.map(v => vid(v)).join('')}</ul>` : ''}
   <label for="f-many"><span>Paste YouTube links, as many as you like</span><textarea id="f-many" rows="2"></textarea></label>
   <div class="row"><button data-act="many">Add these links</button><a class="btn" target="_blank" rel="noopener" href="${esc(ytSearch(p))}">Search YouTube</a></div>
-  <details><summary>${ytKey() ? 'Built-in search is on' : 'Turn on built-in search for any song'}</summary><p class="hint">Needs a free YouTube search key, set up once. It stays in this browser and is not in backups.</p><div class="row"><label class="sr" for="f-key">YouTube search key</label><input id="f-key" type="password" autocomplete="off" placeholder="${ytKey() ? 'Saved' : 'Paste the key'}"><button data-act="savekey">Save key</button></div></details>`);
+  <details><summary>${ytKey() ? 'Built-in search is on' : 'Turn on built-in search for any song'}</summary><p class="hint">Needs a free YouTube search key, set up once. It stays in this browser and is not in backups.</p><div class="row"><label class="sr" for="f-key">YouTube search key</label><input id="f-key" type="password" autocomplete="off" placeholder="${ytKey() ? 'Saved' : 'Paste the key'}"><button data-act="savekey">Save key</button></div>${ytKey() ? '<p class="hint">To turn search on for someone else, send them a private setup link. They open it once in the browser they use for the board.</p><button data-act="copysetup">Copy setup link</button>' : ''}</details>`);
 }
 function lineBox() {
   const v = looked(), a = anchor(); if (!v) return '';
@@ -460,8 +456,8 @@ function lineBox() {
 }
 function setLine(off) { const v = looked(), p = proj(); v.off = r1(off); delete v.map; if (p.sections.some(s => LET.some(l => s.opts[l] && s.opts[l].auto))) fill(); save(); line(); find(); show(true); }
 function use(v) { const p = proj(); if (!inPool(v)) p.pool.push({ ...v, off: v.off ?? (p.song && p.song.vid === v.vid ? 0 : null) }); }
-function startSong(name, show, names) {
-  const p = newProj(name, names || PRESETS.show[1]); p.show = show; const g = libSong(p);
+function startSong(name, show) {
+  const p = newProj(name, ['Intro']); p.show = show; const g = libSong(p);
   if (g && g.ready) {
     const c = cleanProj({ name, sections: g.ready.sections, pool: g.ready.pool, song: g.ready.song, bpm: g.ready.bpm, about: '' });
     Object.assign(p, { sections: c.sections, pool: c.pool, song: c.song, bpm: c.bpm });
@@ -545,10 +541,9 @@ const snap = () => JSON.stringify(db);
 
 /* ---------- dialogs, backup ---------- */
 const dlg = $('#dlg');
-function newDialog() {
-  dlg.innerHTML = `<form data-form="new"><h2>New song</h2><div class="pair"><label for="d-name"><span>Song</span><input id="d-name" name="name" required maxlength="200" autocomplete="off"></label><label for="d-show"><span>Show (optional)</span><input id="d-show" name="show" maxlength="200" autocomplete="off"></label></div>
-  <fieldset><legend>Start with these sections (you can change them)</legend>${Object.entries(PRESETS).map(([k, [n, a]], i) => `<label for="d-${k}"><input type="radio" id="d-${k}" name="preset" value="${k}" ${i ? '' : 'checked'}><span style="margin:0;font-size:16px;font-weight:500">${n}: ${a.join(', ')}</span></label>`).join('')}</fieldset>
-  <div class="row"><button class="go">Find dances</button><button type="button" data-act="close">Cancel</button></div>${chips()}</form>`;
+const songForm = (id, show, extra) => `<form data-form="new" class="newsong"><label for="${id}-name"><span>Song title</span><input id="${id}-name" name="name" required maxlength="200" autocomplete="off"></label><label for="${id}-show"><span>Show, if it is from one</span><input id="${id}-show" name="show" maxlength="200" autocomplete="off" value="${esc(show)}"></label><div class="row"><button class="go">Find dances</button>${extra}</div></form>`;
+function newDialog() {                         // most songs in a row come from the same show, so carry it over
+  dlg.innerHTML = '<h2>New song</h2>' + songForm('d', proj() ? proj().show : '', '<button type="button" data-act="close">Cancel</button>');
   dlg.showModal(); $('#d-name').focus();
 }
 function settingsDialog() {
@@ -606,6 +601,25 @@ const act = {
   flip: () => { ui.flip = !ui.flip; document.querySelectorAll('#player,.cell .pl').forEach(e => e.classList.toggle('flip', ui.flip)); press('flip', () => ui.flip); },
   mark: d => mark(d.m),
   nudge(d) { const o = cur(), t = (o[d.m] ?? (cant() ? 0 : main.time()) ?? 0) + +d.d; setTimes(d.m, t); if (!cant()) main.seek(d.m === 'start' ? Math.max(0, t) : Math.max(o.start || 0, t - 1.5)); },
+  part({ n }) {                                // names and times a section in one tap while the song plays
+    const p = proj(), t = main.time(); if (t == null || cant()) return timeErr('Play the song first.');
+    const s = p.sections.filter(x => x.start != null && x.start <= t).at(-1) || p.sections[0], i = p.sections.indexOf(s), again = s && t - (s.start || 0) < 1.5;
+    const used = p.sections.filter(x => !(again && x === s)).map(x => x.name.toLowerCase()), num = /Verse|Chorus/.test(n); let k = 1;
+    const nm = () => num || k > 1 ? n + ' ' + k : n; while (used.includes(nm().toLowerCase())) k++;
+    if (again) { s.name = nm(); if (s.start == null) s.start = 0; ui.sec = s.id; }
+    else {
+      const x = newSec(nm()), next = p.sections.slice(i + 1).find(q => q.start != null);
+      x.start = r1(t); x.end = next && next.start > x.start ? next.start : null;
+      if (s) { if (s.start == null) s.start = 0; s.end = x.start; }
+      p.sections.splice(i + 1, 0, x); ui.sec = x.id;
+    }
+    const q = sec(); save(); if (main.o) { main.o.start = q.start; main.o.end = q.end; main.prev = null; } draw();
+  },
+  unpart() {
+    const p = proj(), s = sec(), i = p.sections.indexOf(s); if (i < 1) return timeErr('Nothing to undo yet.');
+    if (s.notes || s.who || s.counts || s.formation || LET.some(l => s.opts[l])) return timeErr('This section already has moves or notes in it, so use Delete section instead.');
+    const b = p.sections[i - 1]; b.end = s.end; p.sections.splice(i, 1); ui.sec = b.id; save(); if (main.o) { main.o.start = b.start; main.o.end = b.end; main.prev = null; } draw();
+  },
   split() {
     const p = proj(), s = sec(), t = main.time(); if (t == null) return timeErr('Play the song first.');
     if (t <= (s.start || 0)) return timeErr('This section starts at ' + fmt(s.start || 0) + '. Let the song play past that first.');
@@ -622,7 +636,6 @@ const act = {
   retry: () => { const o = cur(); if (!o) return; each(o, x => x.err = null); card(); main.load(cur(), true); },
   runfrom: d => runAt(+d.i), runnext: () => ui.view === 'run' && nextInRun(), runprev: prevInRun,
   compare: () => { ui.sec = sec().id; goView('compare'); }, cmpsec: d => cmpGo(+d.d),
-  libsong: d => { if (dlg.open) dlg.close(); startSong(d.song, d.show); },
   look: d => { ui.look = d.v; draw(); show(true); if (innerWidth <= 900) $('#stage').scrollIntoView({ block: 'start' }); },
   use: d => { const v = (ui.res[proj().id]?.list || []).find(x => x.vid === d.v); if (v) { use(v); save(); find(); controls(); } },
   unuse: d => { const b = snap(), p = proj(); p.pool = p.pool.filter(v => v.vid !== d.v); if (ui.look === d.v) ui.look = null; save(); draw(); show(false); toast('Removed from this song. Options already filled in stay.', b); },
@@ -630,8 +643,9 @@ const act = {
     const got = [...new Set($('#f-many').value.split(/[\s,<>"]+/).map(x => parseLink(x)).filter(Boolean).map(l => l.vid))]; if (!got.length) return toast('No YouTube video links in there.');
     got.forEach(vid => { const v = { vid, title: '', author: '', err: null, len: null, off: null }; use(v); lookup(v); }); $('#f-many').value = ''; save(); find(); toast(got.length === 1 ? 'Added 1 video.' : 'Added ' + got.length + ' videos.');
   },
+  copysetup: async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#key=' + ytKey()); toast('Setup link copied. Send it privately.'); } catch { toast('This browser would not copy it.'); } },
   savekey: () => { const k = $('#f-key').value.trim(); if (!/^[\w-]{30,60}$/.test(k)) return toast('That does not look like a search key.'); try { localStorage.setItem(YK, k); } catch { return toast('This browser would not save the key.'); } search(); },
-  marksecs: () => { const p = proj(), v = p.pool[0]; p.song = { vid: v.vid, start: null, end: null, title: v.title, author: v.author, err: null }; v.off = 0; p.sections[0].start = 0; save(); ui.view = 'build'; ui.slot = 'song'; ui.sec = p.sections[0].id; goView('build'); main.load({ ...cur(), end: null }, true); toast('Tap "Next section starts here" each time a new section begins.'); },
+  marksecs: () => { const p = proj(), v = p.pool[0]; p.song = { vid: v.vid, start: null, end: null, title: v.title, author: v.author, err: null }; v.off = 0; p.sections[0].start = 0; save(); ui.view = 'build'; ui.slot = 'song'; ui.sec = p.sections[0].id; goView('build'); main.load({ ...cur(), end: null }, true); $('#toast').hidden = true; scrollTo(0, 0); },
   marked: () => { const p = proj(), s = sec(), t = main.time(); if (s.start != null && s.end == null && t > s.start + 1) s.end = r1(t); save(); if (p.pool.length) { ui.slot = 'A'; goView('find'); } else { ui.slot = 'A'; draw(); show(false); } },
   tapline: () => { const t = main.time(), a = anchor(); if (t == null || cant()) return timeErr('Play the video first.'); setLine(t - a.start); },
   nudgeline: d => setLine(looked().off + +d.d),
@@ -686,7 +700,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, d = new FormData(f);
-  if (f.dataset.form === 'new') { dlg.close(); startSong(d.get('name').trim() || 'Untitled song', d.get('show').trim(), PRESETS[d.get('preset')][1]); }
+  if (f.dataset.form === 'new') { if (dlg.open) dlg.close(); f.reset(); const n = d.get('name').trim() || 'Untitled song', w = d.get('show').trim(); libReady.then(() => startSong(n, w)); }
   if (f.dataset.form === 'find') { const p = proj(); p.name = d.get('name').trim() || p.name; p.show = d.get('show').trim(); save(); draw(); search(); }
   if (f.dataset.form === 'settings') {
     const p = proj(), er = m => { $('#d-err').textContent = m; $('#d-err').hidden = false; }, l = d.get('song').trim(), b = d.get('bpm').trim();
@@ -719,10 +733,12 @@ window.addEventListener('pagehide', () => saveT && flush());
 window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) { clearTimeout(saveT); saveT = null; load(); draw(); toast('Updated from your other tab.'); } });
 
 const setupLink = () => { const m = location.hash.match(/^#key=([\w-]{30,60})$/); if (!m) return false; try { localStorage.setItem(YK, m[1]); } catch {} history.replaceState(null, '', location.pathname); return true; };
-setupLink(); window.addEventListener('hashchange', () => { if (setupLink()) { toast('Built-in search is on.'); if (ui.view === 'find' && proj()) search(); } });   // one-time setup link
+const linked = setupLink(); $('#start').innerHTML = songForm('e', '', '<button type="button" data-act="import">Restore a backup</button>');
+window.addEventListener('hashchange', () => { if (setupLink()) { toast('Search is on. You can close the message this link came from.'); if (ui.view === 'find' && proj()) search(); } });   // one-time setup link
 load();
-fetch('library.json?v=2').then(x => x.json()).then(d => { lib = d.shows; $('#ready').innerHTML = chips(); if (ui.view === 'find' && proj() && !ui.res[proj().id]) search(); }).catch(() => {});
+const libReady = fetch('library.json?v=3').then(x => x.json()).then(d => { lib = d.shows; if (ui.view === 'find' && proj() && !ui.res[proj().id]) search(); }).catch(() => {});
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
 if (!proj() && db.projects[0]) db.current = db.projects[0].id;
 if (proj()) openProj(db.current); else draw();
 nag();
+if (linked) toast('Search is on. You can close the message this link came from.');

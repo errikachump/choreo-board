@@ -8,7 +8,7 @@
 <title>Choreography board</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc9d6'/%3E%3Cpath d='M7 7l18 18M25 7L7 25' stroke='%23d92b3a' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="board.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,7 @@
     <div class="tools">
       <label class="sr" for="psel">Switch project</label>
       <select id="psel"></select>
-      <button data-act="new">New song</button>
+      <button data-act="new" class="needp">New song</button>
       <button data-act="settings" class="needp">Song details</button>
       <button data-act="backup">Backup</button>
     </div>
@@ -40,8 +40,7 @@
   <div class="tape" aria-hidden="true"><i></i><i></i><i></i></div>
   <h1>Start with a song</h1>
   <p>Get three versions of the choreography side by side for each part of the song. Pick the one you like, move on, and finish with a rehearsal sheet.</p>
-  <p class="row"><button class="go" data-act="new">New song</button><button data-act="import">Restore a backup</button></p>
-  <div id="ready"></div>
+  <div id="start"></div>
 </section>
 
 <main id="app" hidden>
@@ -73,6 +72,6 @@
 <dialog id="dlg"></dialog>
 <input id="file" type="file" accept=".json,application/json" hidden aria-label="Backup file">
 <noscript>This board needs JavaScript turned on.</noscript>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
 </body>
 </html>
