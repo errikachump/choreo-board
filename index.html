@@ -26,6 +26,7 @@
     </div>
   </div>
   <nav class="views needp" aria-label="Views">
+    <button data-view="find">Find moves</button>
     <button data-view="build">Choose moves</button>
     <button data-view="run">Play it through</button>
     <button data-view="sheet">Rehearsal sheet</button>
@@ -38,8 +39,9 @@
 <section id="empty" hidden>
   <div class="tape" aria-hidden="true"><i></i><i></i><i></i></div>
   <h1>Start with a song</h1>
-  <p>Split it into sections, collect up to three dance references for each one, pick your favourites, and play your picks in order.</p>
-  <p class="row"><button class="go" data-act="new">New song</button><button data-act="sample">Open the sample</button><button data-act="import">Restore a backup</button></p>
+  <p>Get three versions of the choreography side by side for each part of the song. Pick the one you like, move on, and finish with a rehearsal sheet.</p>
+  <p class="row"><button class="go" data-act="new">New song</button><button data-act="import">Restore a backup</button></p>
+  <div id="ready"></div>
 </section>
 
 <main id="app" hidden>
@@ -56,6 +58,7 @@
       <div id="cards"></div>
       <div id="notes"></div>
       <div id="run"></div>
+      <div id="find"></div>
     </section>
   </div>
   <section id="compare" hidden></section>
