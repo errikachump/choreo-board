@@ -602,7 +602,7 @@ const act = {
   mark: d => mark(d.m),
   nudge(d) { const o = cur(), t = (o[d.m] ?? (cant() ? 0 : main.time()) ?? 0) + +d.d; setTimes(d.m, t); if (!cant()) main.seek(d.m === 'start' ? Math.max(0, t) : Math.max(o.start || 0, t - 1.5)); },
   part({ n }) {                                // names and times a section in one tap while the song plays
-    const p = proj(), t = main.time(); if (t == null || cant()) return timeErr('Play the song first.');
+    const p = proj(), t = main.time(); if (t == null || cant() || [-1, 5].includes(main.st())) return toast('Press play on the video first, then tap as each part starts.');
     const s = p.sections.filter(x => x.start != null && x.start <= t).at(-1) || p.sections[0], i = p.sections.indexOf(s), again = s && t - (s.start || 0) < 1.5;
     const used = p.sections.filter(x => !(again && x === s)).map(x => x.name.toLowerCase()), num = /Verse|Chorus/.test(n); let k = 1;
     const nm = () => num || k > 1 ? n + ' ' + k : n; while (used.includes(nm().toLowerCase())) k++;
@@ -736,7 +736,7 @@ const setupLink = () => { const m = location.hash.match(/^#key=([\w-]{30,60})$/)
 const linked = setupLink(); $('#start').innerHTML = songForm('e', '', '<button type="button" data-act="import">Restore a backup</button>');
 window.addEventListener('hashchange', () => { if (setupLink()) { toast('Search is on. You can close the message this link came from.'); if (ui.view === 'find' && proj()) search(); } });   // one-time setup link
 load();
-const libReady = fetch('library.json?v=3').then(x => x.json()).then(d => { lib = d.shows; if (ui.view === 'find' && proj() && !ui.res[proj().id]) search(); }).catch(() => {});
+const libReady = fetch('library.json?v=4').then(x => x.json()).then(d => { lib = d.shows; if (ui.view === 'find' && proj() && !ui.res[proj().id]) search(); }).catch(() => {});
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
 if (!proj() && db.projects[0]) db.current = db.projects[0].id;
 if (proj()) openProj(db.current); else draw();
