@@ -721,7 +721,7 @@ window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) { cle
 const setupLink = () => { const m = location.hash.match(/^#key=([\w-]{30,60})$/); if (!m) return false; try { localStorage.setItem(YK, m[1]); } catch {} history.replaceState(null, '', location.pathname); return true; };
 setupLink(); window.addEventListener('hashchange', () => { if (setupLink()) { toast('Built-in search is on.'); if (ui.view === 'find' && proj()) search(); } });   // one-time setup link
 load();
-fetch('library.json').then(x => x.json()).then(d => { lib = d.shows; $('#ready').innerHTML = chips(); if (ui.view === 'find' && proj() && !ui.res[proj().id]) search(); }).catch(() => {});
+fetch('library.json?v=2').then(x => x.json()).then(d => { lib = d.shows; $('#ready').innerHTML = chips(); if (ui.view === 'find' && proj() && !ui.res[proj().id]) search(); }).catch(() => {});
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
 if (!proj() && db.projects[0]) db.current = db.projects[0].id;
 if (proj()) openProj(db.current); else draw();
